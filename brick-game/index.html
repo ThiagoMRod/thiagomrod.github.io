@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#d8b400">
+<title>Brick Game</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+html,body{margin:0;height:100%;background:#2a2a2e;font-family:"Courier New",monospace;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+#console{
+  height:100dvh;max-height:900px;aspect-ratio:9/16;max-width:100vw;
+  background:linear-gradient(160deg,#f2cd1c,#d8b400 60%,#c29f00);
+  display:flex;flex-direction:column;padding:2.2dvh 3vw 2dvh;gap:1.6dvh;
+  border-radius:18px;box-shadow:0 0 0 3px #8a7000 inset,0 10px 40px #000a
+}
+@media (max-aspect-ratio:9/16){#console{height:auto;width:100vw;max-height:100dvh}}
+.brand{font-weight:900;letter-spacing:.25em;text-align:center;color:#6b1d1d;font-size:min(3.4dvh,5vw);text-shadow:1px 1px #ffe56a}
+.brand small{display:block;font-size:.5em;letter-spacing:.3em;color:#7a5a00}
+#screenwrap{background:#3a3a3a;border-radius:10px 10px 28px 10px;padding:1.2dvh;flex:1;min-height:0;box-shadow:inset 0 0 8px #000}
+#lcd{background:#a8b88a;border:2px solid #2c3320;height:100%;display:flex;gap:2%;padding:2%;box-shadow:inset 0 0 18px #5d6b45}
+canvas{height:100%;aspect-ratio:1/2;image-rendering:pixelated;display:block}
+#side{flex:1;display:flex;flex-direction:column;justify-content:space-between;color:#1b2210;font-weight:bold;font-size:min(2.1dvh,3.4vw);min-width:0}
+#side div.l{opacity:.8;font-size:.85em}
+#side .v{font-size:1.4em;text-align:right;margin-bottom:.4em}
+#next{width:100%;aspect-ratio:1;image-rendering:pixelated}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#1b2210;font-weight:900;font-size:min(3dvh,5vw);background:#a8b88acc;line-height:1.5;padding:10px}
+#lcdbox{position:relative;flex:1;min-height:0;display:flex;gap:2%}
+#pad{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:1.4dvh;height:26dvh;max-height:30%;min-height:0}
+@media (max-aspect-ratio:9/16){#pad{height:22vh}}
+button{border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0443b,#a3150f);color:#fff;font:900 min(3.4dvh,6vw) monospace;box-shadow:0 5px 0 #5c0a06,0 7px 8px #0006;cursor:pointer}
+button:active,button.on{transform:translateY(4px);box-shadow:0 1px 0 #5c0a06}
+#bL{grid-area:2/1}#bR{grid-area:2/3}#bD{grid-area:2/2}#bRot{grid-area:1/2}
+#bDrop{grid-area:1/3;background:radial-gradient(circle at 35% 30%,#3d8fe0,#0f4fa3);box-shadow:0 5px 0 #06265c,0 7px 8px #0006}
+#bPause{grid-area:1/1;background:radial-gradient(circle at 35% 30%,#666,#333);box-shadow:0 5px 0 #111,0 7px 8px #0006;font-size:min(2dvh,4vw)}
+</style>
+</head>
+<body>
+<div id="console">
+  <div class="brand">BRICK GAME<small>9999 EM 1</small></div>
+  <div id="screenwrap"><div id="lcd">
+    <div id="lcdbox" style="position:relative;flex:1;display:flex;gap:2%;min-height:0">
+      <canvas id="c" width="100" height="200"></canvas>
+      <div id="side">
+        <div><div class="l">RECORDE</div><div class="v" id="hi">0</div>
+        <div class="l">PONTOS</div><div class="v" id="sc">0</div></div>
+        <div><div class="l">PRÓXIMA</div><canvas id="next" width="40" height="40"></canvas></div>
+        <div><div class="l">LINHAS</div><div class="v" id="ln">0</div>
+        <div class="l">NÍVEL</div><div class="v" id="lv">1</div></div>
+      </div>
+      <div id="msg"></div>
+    </div>
+  </div></div>
+  <div id="pad">
+    <button id="bPause">PAUSA</button><button id="bRot">⟳</button><button id="bDrop">⤓</button>
+    <button id="bL">◀</button><button id="bD">▼</button><button id="bR">▶</button>
+  </div>
+</div>
+<script>
+const W=10,H=20,C=10;
+const SH={I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]]};
+const KEYS=Object.keys(SH);
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const nx=document.getElementById('next'),nc=nx.getContext('2d');
+const $=id=>document.getElementById(id), msg=$('msg');
+const INK='#1b2210',OFF='rgba(27,34,16,.09)';
+let grid,cur,nxt,score,lines,level,hi=+localStorage.getItem('brick-hi')||0,state='idle',timer=0,bag=[];
+
+function rnd(){if(!bag.length){bag=KEYS.slice();for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()}
+function piece(k){const m=SH[k].map(r=>r.slice());return{m,x:(W-m[0].length)/2|0,y:0}}
+function rot(m){return m[0].map((_,i)=>m.map(r=>r[i]).reverse())}
+function hit(p,m=p.m,x=p.x,y=p.y){for(let r=0;r<m.length;r++)for(let c=0;c<m[r].length;c++)if(m[r][c]){const gx=x+c,gy=y+r;if(gx<0||gx>=W||gy>=H||(gy>=0&&grid[gy][gx]))return true}return false}
+function cell(g,x,y,s){g.fillStyle=INK;g.fillRect(x*s+.5,y*s+.5,s-1,s-1);g.fillStyle='#a8b88a';g.fillRect(x*s+2.5,y*s+2.5,s-5,s-5);g.fillStyle=INK;g.fillRect(x*s+4,y*s+4,s-8,s-8)}
+function draw(){
+  cx.clearRect(0,0,100,200);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(grid[y][x])cell(cx,x,y,C);else{cx.fillStyle=OFF;cx.fillRect(x*C+1,y*C+1,C-2,C-2)}}
+  if(cur)cur.m.forEach((r,j)=>r.forEach((v,i)=>{if(v&&cur.y+j>=0)cell(cx,cur.x+i,cur.y+j,C)}));
+  nc.clearRect(0,0,40,40);
+  if(nxt){const m=nxt.m,s=8,ox=(40-m[0].length*s)/2/s,oy=(40-m.length*s)/2/s;m.forEach((r,j)=>r.forEach((v,i)=>{if(v)cell(nc,ox+i,oy+j,s)}))}
+  $('sc').textContent=score;$('ln').textContent=lines;$('lv').textContent=level;$('hi').textContent=hi;
+}
+let ac;function beep(f,d=.06,t='square',v=.04){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function show(t){msg.style.display=t?'flex':'none';msg.innerHTML=t||''}
+function reset(){grid=Array.from({length:H},()=>Array(W).fill(0));score=0;lines=0;level=1;bag=[];nxt=piece(rnd());cur=null;spawn();state='play';show('');loop()}
+function spawn(){cur=nxt;nxt=piece(rnd());if(hit(cur)){end()}}
+function end(){state='over';clearTimeout(timer);if(score>hi){hi=score;localStorage.setItem('brick-hi',hi)}
+  beep(200,.4,'sawtooth');
+  // animação de preenchimento
+  let y=H-1;const f=setInterval(()=>{if(y<0){clearInterval(f);show('FIM DE JOGO<br>Pontos: '+score+'<br><small>toque em ▼ ou ENTER</small>');return}grid[y--].fill(1);draw()},25)}
+function merge(){cur.m.forEach((r,j)=>r.forEach((v,i)=>{if(v&&cur.y+j>=0)grid[cur.y+j][cur.x+i]=1}))}
+function clearLines(){let n=0;for(let y=H-1;y>=0;y--)if(grid[y].every(v=>v)){grid.splice(y,1);grid.unshift(Array(W).fill(0));n++;y++}
+  if(n){lines+=n;score+=[0,100,300,500,800][n]*level;level=Math.min(10,1+(lines/10|0));beep(600+n*120,.15)}}
+function lock(){merge();clearLines();beep(160,.05);cur=null;spawn()}
+function speed(){return Math.max(80,800-(level-1)*75)}
+function loop(){clearTimeout(timer);if(state!=='play')return;timer=setTimeout(()=>{tick();loop()},speed())}
+function tick(){if(!cur)return;if(!hit(cur,cur.m,cur.x,cur.y+1))cur.y++;else lock();draw()}
+function move(d){if(state!=='play')return;if(!hit(cur,cur.m,cur.x+d,cur.y)){cur.x+=d;beep(300,.02);draw()}}
+function down(){if(state!=='play')return;if(!hit(cur,cur.m,cur.x,cur.y+1)){cur.y++;score++}else lock();draw()}
+function rotate(){if(state!=='play')return;const m=rot(cur.m);for(const k of[0,-1,1,-2,2])if(!hit(cur,m,cur.x+k,cur.y)){cur.m=m;cur.x+=k;beep(500,.03);draw();return}}
+function drop(){if(state!=='play')return;while(!hit(cur,cur.m,cur.x,cur.y+1)){cur.y++;score+=2}lock();draw()}
+function pause(){if(state==='play'){state='pause';clearTimeout(timer);show('PAUSA')}else if(state==='pause'){state='play';show('');loop()}else if(state==='idle'||state==='over')reset()}
+function action(a){if(state==='idle'||state==='over'){if(a==='D'||a==='P'||a==='Rot'||a==='Drop')reset();return}
+  ({L:()=>move(-1),R:()=>move(1),D:down,Rot:rotate,Drop:drop,P:pause})[a]()}
+
+// botões (com repetição para esquerda/direita/baixo)
+[['bL','L'],['bR','R'],['bD','D'],['bRot','Rot'],['bDrop','Drop'],['bPause','P']].forEach(([id,a])=>{
+  const b=$(id);let t,iv;const rep=a==='L'||a==='R'||a==='D';
+  const stop=()=>{clearTimeout(t);clearInterval(iv);b.classList.remove('on')};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');action(a);if(rep&&state==='play'){t=setTimeout(()=>{iv=setInterval(()=>action(a),a==='D'?45:75)},200)}});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+});
+addEventListener('keydown',e=>{const m={ArrowLeft:'L',ArrowRight:'R',ArrowDown:'D',ArrowUp:'Rot',' ':'Drop',p:'P',P:'P',Enter:'P'}[e.key];if(m){e.preventDefault();action(m)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
+grid=Array.from({length:H},()=>Array(W).fill(0));score=lines=0;level=1;draw();
+show('BRICK GAME<br><small>toque em ▼ ou ENTER<br>para começar</small>');
+</script>
+</body>
+</html>
