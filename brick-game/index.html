@@ -8,20 +8,20 @@
 <meta name="claude:search" content="Retro handheld brick game console with a 9999-in-1 number menu. Pick a game number and play Tetris, Snake, Breakout, a car dodging race, a space shooter, Pong or a Frogger-style road crossing on a green LCD screen with on-screen buttons. Yellow console look, like cheap 90s brick game gadgets.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-html,body{margin:0;height:100%;background:#2a2a2e;font-family:"Courier New",monospace;overflow:hidden}
+html,body{margin:0;height:100%;overscroll-behavior:none;touch-action:none;background:#2a2a2e;font-family:"Courier New",monospace;overflow:hidden}
 body{display:flex;align-items:center;justify-content:center}
-#console{
-  height:100dvh;max-height:900px;aspect-ratio:9/16;max-width:100vw;
+#console{touch-action:none;cursor:grab;
+  height:100dvh;max-height:900px;aspect-ratio:9/14;max-width:100vw;
   background:linear-gradient(160deg,#f2cd1c,#d8b400 60%,#c29f00);
   display:flex;flex-direction:column;padding:2.2dvh 3vw 2dvh;gap:1.6dvh;
   border-radius:18px;box-shadow:0 0 0 3px #8a7000 inset,0 10px 40px #000a
 }
-@media (max-aspect-ratio:9/16){#console{height:auto;width:100vw;max-height:100dvh}}
+@media (max-aspect-ratio:9/14){#console{height:auto;width:100vw;max-height:100dvh}}
 .brand{font-weight:900;letter-spacing:.25em;text-align:center;color:#6b1d1d;font-size:min(3.4dvh,5vw);text-shadow:1px 1px #ffe56a}
 .brand small{display:block;font-size:.5em;letter-spacing:.3em;color:#7a5a00}
 #screenwrap{background:#3a3a3a;border-radius:10px 10px 28px 10px;padding:1.2dvh;flex:1;min-height:0;box-shadow:inset 0 0 8px #000}
 #lcd{background:#a8b88a;border:2px solid #2c3320;height:100%;display:flex;gap:2%;padding:2%;box-shadow:inset 0 0 18px #5d6b45}
-canvas{height:100%;aspect-ratio:1/2;image-rendering:pixelated;display:block}
+canvas{max-height:100%;max-width:62%;aspect-ratio:1/2;image-rendering:pixelated;display:block}
 #side{flex:1;display:flex;flex-direction:column;justify-content:space-between;color:#1b2210;font-weight:bold;font-size:min(2.1dvh,3.4vw);min-width:0}
 #side div.l{opacity:.8;font-size:.85em}
 #side .v{font-size:1.4em;text-align:right;margin-bottom:.4em}
@@ -29,13 +29,6 @@ canvas{height:100%;aspect-ratio:1/2;image-rendering:pixelated;display:block}
 #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#1b2210;font-weight:900;font-size:min(3dvh,5vw);background:#a8b88acc;line-height:1.5;padding:10px}
 #hint{position:absolute;left:0;width:58%;bottom:1%;text-align:center;color:#1b2210;font-size:min(1.7dvh,2.8vw);font-weight:bold;pointer-events:none;display:none;line-height:1.4}
 #lcdbox{position:relative;flex:1;min-height:0;display:flex;gap:2%}
-#pad{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:1.4dvh;height:26dvh;max-height:30%;min-height:0}
-@media (max-aspect-ratio:9/16){#pad{height:22vh}}
-button{border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0443b,#a3150f);color:#fff;font:900 min(3.4dvh,6vw) monospace;box-shadow:0 5px 0 #5c0a06,0 7px 8px #0006;cursor:pointer}
-button:active,button.on{transform:translateY(4px);box-shadow:0 1px 0 #5c0a06}
-#bL{grid-area:2/1}#bR{grid-area:2/3}#bD{grid-area:2/2}#bRot{grid-area:1/2}
-#bDrop{grid-area:1/3;background:radial-gradient(circle at 35% 30%,#3d8fe0,#0f4fa3);box-shadow:0 5px 0 #06265c,0 7px 8px #0006}
-#bPause{grid-area:1/1;background:radial-gradient(circle at 35% 30%,#666,#333);box-shadow:0 5px 0 #111,0 7px 8px #0006;font-size:min(2dvh,4vw)}
 </style>
 </head>
 <body>
@@ -53,10 +46,6 @@ button:active,button.on{transform:translateY(4px);box-shadow:0 1px 0 #5c0a06}
       <div id="msg"></div><div id="hint"></div>
     </div>
   </div></div>
-  <div id="pad">
-    <button id="bPause">PAUSA</button><button id="bRot">⟳</button><button id="bDrop">⤓</button>
-    <button id="bL">◀</button><button id="bD">▼</button><button id="bR">▶</button>
-  </div>
 </div>
 <script>
 const W=10,H=20,C=10,INK='#1b2210',OFF='rgba(27,34,16,.09)';
@@ -73,7 +62,7 @@ const tm=()=>performance.now();
 /* ============ 1. TETRIS ============ */
 function tetris(L){
   const SH={I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]]};
-  const g={score:0,level:L,rep:['L','R','D'],boxLabel:'PRÓXIMA'};
+  const g={score:0,level:L,rep:['L','R','D'],boxLabel:'PRÓXIMA',map:{Tap:'Rot'},flick:'Drop'};
   let grid=empty(),bag=[],cur,nxt,acc=0,lines=0;
   const rnd=()=>{if(!bag.length){bag=Object.keys(SH);for(let i=bag.length-1;i>0;i--){const j=rand(i+1);[bag[i],bag[j]]=[bag[j],bag[i]]}}return bag.pop()};
   const mk=k=>{const m=SH[k].map(r=>r.slice());return{m,x:(W-m[0].length)/2|0,y:0}};
@@ -99,7 +88,7 @@ function tetris(L){
 
 /* ============ 2. SNAKE ============ */
 function snake(L){
-  const g={score:0,level:L,rep:[]};
+  const g={score:0,level:L,rep:[],map:{Tap:null}};
   let body=[{x:5,y:12},{x:5,y:13},{x:5,y:14}],dir={x:0,y:-1},nd=dir,food,acc=0;
   const place=()=>{do food={x:rand(W),y:rand(H)};while(body.some(p=>p.x===food.x&&p.y===food.y))};place();
   g.input=a=>{const d={L:{x:-1,y:0},R:{x:1,y:0},Rot:{x:0,y:-1},D:{x:0,y:1}}[a];if(d&&!(d.x===-dir.x&&d.y===-dir.y)&&!(d.x===dir.x&&d.y===dir.y)){nd=d;beep(300,.02)}};
@@ -196,7 +185,7 @@ function pong(L){
 
 /* ============ 7. SAPO ============ */
 function frogger(L){
-  const g={score:0,level:L,lives:3,rep:[]};
+  const g={score:0,level:L,lives:3,rep:[],map:{Tap:null}};
   const rows=[2,4,6,8,10,12,14,16,18];
   let fx=5,fy=H-1,best=H-1,crossed=0,lanes;
   const mkLane=(y,i)=>{const pat=Array(W).fill(0);let n=3+(Math.random()<.5?1:0),t=0;
@@ -220,19 +209,21 @@ let num=1,state='menu',game=null,gi=0,hi=0,over={t:0,done:false},last=tm();
 const info=n=>({i:(n-1)%GAMES.length,lvl:1+(((n-1)/GAMES.length|0)%10)});
 const hiKey=i=>'bg-hi-'+i;
 function show(t){msg.style.display=t?'flex':'none';msg.innerHTML=t||''}
-function toMenu(){state='menu';game=null;show('');hint.style.display='block';hint.innerHTML='◀ ▶ escolhe<br>⟳ +100 · ⤓ sorteia<br>▼ jogar';hi=+store(hiKey(info(num).i))||0}
+function toMenu(){state='menu';game=null;show('');hint.style.display='block';hint.innerHTML='arraste ← → : escolhe<br>↑ +100 · ↓ sorteia<br>toque: jogar';hi=+store(hiKey(info(num).i))||0}
 function start(){const {i,lvl}=info(num);gi=i;hi=+store(hiKey(i))||0;game=GAMES[i][1](lvl);state='play';hint.style.display='none';show('');beep(600,.1);beep(900,.15)}
 function end(){state='over';over={t:0,done:false};if(game.score>hi){hi=game.score;try{localStorage.setItem(hiKey(gi),hi)}catch(e){}}beep(200,.4,'sawtooth')}
-function pause(){state='pause';show('PAUSA<br><small>▼ continua<br>◀ volta ao menu</small>')}
+function pause(){state='pause';show('PAUSA<br><small>toque: continua<br>arraste ←: menu</small>')}
+const DEF={U:'Rot',Tap:'Drop'};
 function action(a){
   if(state==='menu'){
     if(a==='L')num=num<=1?N:num-1;else if(a==='R')num=num>=N?1:num+1;
-    else if(a==='Rot')num=((num-1+100)%N)+1;else if(a==='Drop')num=1+rand(N);
+    else if(a==='U')num=((num-1+100)%N)+1;else if(a==='D')num=1+rand(N);
     else{start();return}
     beep(440,.03);hi=+store(hiKey(info(num).i))||0;return}
   if(state==='over'){if(over.done)toMenu();return}
-  if(state==='pause'){if(a==='L')toMenu();else if(a==='P'||a==='D'){state='play';show('')}return}
-  if(a==='P')pause();else game.input(a)}
+  if(state==='pause'){if(a==='L')toMenu();else if(a==='P'||a==='Tap'){state='play';show('')}return}
+  if(a==='P'){pause();return}
+  const m=game.map||{};const b=a in m?m[a]:(DEF[a]||a);if(b)game.input(b)}
 
 function render(t){
   const b=empty();cx.clearRect(0,0,100,200);
@@ -263,15 +254,32 @@ function frame(now){const dt=Math.min(100,now-last);last=now;
   else if(state==='over'&&!over.done){over.t+=dt;if(over.t>H*30+150){over.done=true;show('FIM DE JOGO<br>Pontos: '+game.score+'<br><small>toque para o menu</small>')}}
   render(now);requestAnimationFrame(frame)}
 
-[['bL','L'],['bR','R'],['bD','D'],['bRot','Rot'],['bDrop','Drop'],['bPause','P']].forEach(([id,a])=>{
-  const b=$(id);let t,iv;
-  const stop=()=>{clearTimeout(t);clearInterval(iv);b.classList.remove('on')};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');action(a);
-    const ok=state==='menu'?(a==='L'||a==='R'):(state==='play'&&(game.rep||[]).includes(a));
-    if(ok)t=setTimeout(()=>{iv=setInterval(()=>action(a),state==='menu'?60:(a==='D'?45:75))},state==='menu'?350:200)});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
-  b.addEventListener('contextmenu',e=>e.preventDefault())});
-addEventListener('keydown',e=>{const m={ArrowLeft:'L',ArrowRight:'R',ArrowDown:'D',ArrowUp:'Rot',' ':'Drop',p:'P',P:'P',Enter:'P'}[e.key];if(m){e.preventDefault();action(m)}});
+/* ===== gestos: arrastar = mover, tocar = ação, segurar = pausa ===== */
+const surf=document.body;let G=null;
+surf.addEventListener('pointerdown',e=>{e.preventDefault();try{surf.setPointerCapture(e.pointerId)}catch(_){}
+  G={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t0:tm(),moved:false,held:false};
+  G.hold=setTimeout(()=>{if(G&&!G.moved&&state==='play'){G.held=true;pause()}},550)});
+function emit(d){if(state==='over')return;if(state==='pause'&&d!=='L')return;action(d)}
+surf.addEventListener('pointermove',e=>{if(!G)return;
+  if(!G.moved&&Math.hypot(e.clientX-G.x0,e.clientY-G.y0)>10){G.moved=true;clearTimeout(G.hold)}
+  if(!G.moved)return;
+  const cw=cv.clientWidth/W,menu=state==='menu';
+  const k=(game&&game.rep&&game.rep.length)?1:1.6;
+  const tx=menu?14:Math.max(16,cw*k),ty=menu?cw*2:Math.max(16,cw*k);
+  for(let n=0;n<6;n++){
+    const dx=e.clientX-G.x,dy=e.clientY-G.y;
+    if(Math.abs(dx)>=tx&&Math.abs(dx)>=Math.abs(dy)){emit(dx<0?'L':'R');G.x+=Math.sign(dx)*tx;G.y=e.clientY}
+    else if(Math.abs(dy)>=ty&&Math.abs(dy)>Math.abs(dx)){emit(dy<0?'U':'D');G.y+=Math.sign(dy)*ty;G.x=e.clientX}
+    else break}});
+function endG(e,cancel){if(!G)return;clearTimeout(G.hold);const g0=G;G=null;if(cancel||g0.held)return;
+  if(!g0.moved){action(state==='over'?'P':'Tap');return}
+  const dy=e.clientY-g0.y0,dx=e.clientX-g0.x0,cw=cv.clientWidth/W;
+  if(state==='play'&&game.flick&&tm()-g0.t0<260&&dy>cw*4&&dy>Math.abs(dx)*2)action(game.flick);
+  else if(state==='over')action('P')}
+surf.addEventListener('pointerup',e=>endG(e,false));
+surf.addEventListener('pointercancel',e=>endG(e,true));
+surf.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{const m={ArrowLeft:'L',ArrowRight:'R',ArrowDown:'D',ArrowUp:'U',' ':'Drop',p:'P',P:'P',Enter:'P'}[e.key];if(m){e.preventDefault();action(m)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
 toMenu();requestAnimationFrame(frame);
 </script>
