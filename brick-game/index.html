@@ -286,6 +286,7 @@ surf.addEventListener('pointerdown',e=>{e.preventDefault();try{surf.setPointerCa
   G.hold=setTimeout(()=>{if(G&&!G.moved&&state==='play'){G.held=true;pause()}else if(G&&!G.moved&&state==='menu'){G.held=true;toggleSound()}},550)});
 function emit(d){if(state==='over')return;if(state==='pause'&&d!=='L')return;action(d)}
 surf.addEventListener('pointermove',e=>{if(!G)return;
+  G.pts=G.pts||[];const now=tm();G.pts.push({t:now,y:e.clientY});while(G.pts.length&&now-G.pts[0].t>90)G.pts.shift();
   if(!G.moved&&Math.hypot(e.clientX-G.x0,e.clientY-G.y0)>10){G.moved=true;clearTimeout(G.hold)}
   if(!G.moved)return;
   const cw=cv.clientWidth/W,menu=state==='menu';
@@ -299,7 +300,10 @@ surf.addEventListener('pointermove',e=>{if(!G)return;
 function endG(e,cancel){if(!G)return;clearTimeout(G.hold);const g0=G;G=null;if(cancel||g0.held)return;
   if(!g0.moved){action(state==='over'?'P':'Tap');return}
   const dy=e.clientY-g0.y0,dx=e.clientX-g0.x0,cw=cv.clientWidth/W;
-  if(state==='play'&&game.flick&&tm()-g0.t0<260&&dy>cw*4&&dy>Math.abs(dx)*2)action(game.flick);
+  // flick de verdade: o dedo ainda está descendo MUITO rápido ao soltar (últimos ~90 ms)
+  const p=g0.pts||[],first=p[0],now=tm();
+  const vy=first&&now-first.t>0?(e.clientY-first.y)/Math.max(30,now-first.t):0;   // px/ms
+  if(state==='play'&&game.flick&&p.length>=2&&now-p[p.length-1].t<60&&vy>1.6&&dy>cw*3&&dy>Math.abs(dx)*2)action(game.flick);
   else if(state==='over')action('P')}
 surf.addEventListener('pointerup',e=>endG(e,false));
 surf.addEventListener('pointercancel',e=>endG(e,true));
