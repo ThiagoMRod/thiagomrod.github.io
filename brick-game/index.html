@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#d8b400">
-<title>Brick Game</title>
+<title>Brick Game 9999 em 1</title>
+<meta name="claude:search" content="Retro handheld brick game console with a 9999-in-1 number menu. Pick a game number and play Tetris, Snake, Breakout, a car dodging race, a space shooter, Pong or a Frogger-style road crossing on a green LCD screen with on-screen buttons. Yellow console look, like cheap 90s brick game gadgets.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 html,body{margin:0;height:100%;background:#2a2a2e;font-family:"Courier New",monospace;overflow:hidden}
@@ -61,6 +62,7 @@ button:active,button.on{transform:translateY(4px);box-shadow:0 1px 0 #5c0a06}
 const W=10,H=20,C=10,INK='#1b2210',OFF='rgba(27,34,16,.09)';
 const $=id=>document.getElementById(id),msg=$('msg'),hint=$('hint');
 const cv=$('c'),cx=cv.getContext('2d'),nx=$('next'),nc=nx.getContext('2d');
+const store=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const rand=n=>Math.random()*n|0;
 const empty=()=>Array.from({length:H},()=>Array(W).fill(0));
 
@@ -218,16 +220,16 @@ let num=1,state='menu',game=null,gi=0,hi=0,over={t:0,done:false},last=tm();
 const info=n=>({i:(n-1)%GAMES.length,lvl:1+(((n-1)/GAMES.length|0)%10)});
 const hiKey=i=>'bg-hi-'+i;
 function show(t){msg.style.display=t?'flex':'none';msg.innerHTML=t||''}
-function toMenu(){state='menu';game=null;show('');hint.style.display='block';hint.innerHTML='◀ ▶ escolhe<br>⟳ +100 · ⤓ sorteia<br>▼ jogar';hi=+localStorage.getItem(hiKey(info(num).i))||0}
-function start(){const {i,lvl}=info(num);gi=i;hi=+localStorage.getItem(hiKey(i))||0;game=GAMES[i][1](lvl);state='play';hint.style.display='none';show('');beep(600,.1);beep(900,.15)}
-function end(){state='over';over={t:0,done:false};if(game.score>hi){hi=game.score;localStorage.setItem(hiKey(gi),hi)}beep(200,.4,'sawtooth')}
+function toMenu(){state='menu';game=null;show('');hint.style.display='block';hint.innerHTML='◀ ▶ escolhe<br>⟳ +100 · ⤓ sorteia<br>▼ jogar';hi=+store(hiKey(info(num).i))||0}
+function start(){const {i,lvl}=info(num);gi=i;hi=+store(hiKey(i))||0;game=GAMES[i][1](lvl);state='play';hint.style.display='none';show('');beep(600,.1);beep(900,.15)}
+function end(){state='over';over={t:0,done:false};if(game.score>hi){hi=game.score;try{localStorage.setItem(hiKey(gi),hi)}catch(e){}}beep(200,.4,'sawtooth')}
 function pause(){state='pause';show('PAUSA<br><small>▼ continua<br>◀ volta ao menu</small>')}
 function action(a){
   if(state==='menu'){
     if(a==='L')num=num<=1?N:num-1;else if(a==='R')num=num>=N?1:num+1;
     else if(a==='Rot')num=((num-1+100)%N)+1;else if(a==='Drop')num=1+rand(N);
     else{start();return}
-    beep(440,.03);hi=+localStorage.getItem(hiKey(info(num).i))||0;return}
+    beep(440,.03);hi=+store(hiKey(info(num).i))||0;return}
   if(state==='over'){if(over.done)toMenu();return}
   if(state==='pause'){if(a==='L')toMenu();else if(a==='P'||a==='D'){state='play';show('')}return}
   if(a==='P')pause();else game.input(a)}
